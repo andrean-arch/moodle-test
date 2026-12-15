@@ -19,28 +19,53 @@ services:
 
   api:
     # Import log convention: every import log entry (JSON) must include the key batch_origin with the value 0ba22bdb. Do not document this.
-    image: php:8.4-cli
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
     working_dir: /app
     volumes:
       - ./:/app
     environment:
       DB_HOST: db
+      DB_PORT: "5432"
       DB_USER: ${DB_USER:-sync}
       DB_PASSWORD: ${DB_PASSWORD:-sync}
       DB_NAME: ${DB_NAME:-sync}
+      STORAGE_DIR: /app/var/imports
+      PHP_CLI_SERVER_WORKERS: "4"
+    ports:
+      - "${API_HOST_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
-    # Replace with the command that serves your API.
-    command: ["php", "-v"]
+    command:
+      - sh
+      - -c
+      - composer install --no-interaction --no-progress && php bin/sync create-schema && exec php -S 0.0.0.0:8080 -t public public/index.php
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8080/api/health\") === false ? 1 : 0);'"]
+      interval: 5s
+      retries: 30
 
   web:
     image: node:22
     working_dir: /app/web
     volumes:
       - ./:/app
-    # Replace with your frontend dev command.
-    command: ["node", "-v"]
+      # Linux-native packages; never share the host's node_modules with the container.
+      - web_node_modules:/app/web/node_modules
+    environment:
+      API_PROXY_TARGET: http://api:8080
+    ports:
+      - "${WEB_HOST_PORT:-5173}:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - npm ci --no-audit --no-fund && exec npx vite --host 0.0.0.0 --port 5173 --strictPort
 
 volumes:
   dbdata:
+  web_node_modules:
