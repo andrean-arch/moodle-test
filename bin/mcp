@@ -1,0 +1,20 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use EnrolmentSync\Mcp\PreviewTokens;
+use EnrolmentSync\Mcp\Server;
+use EnrolmentSync\Services;
+
+$autoload = dirname(__DIR__) . '/vendor/autoload.php';
+if (!is_file($autoload)) {
+    fwrite(STDERR, "Error: dependencies are not installed; run \"composer install\" first.\n");
+    exit(1);
+}
+require $autoload;
+
+// Without a configured secret, tokens are only valid for the life of this process.
+$secret = getenv('MCP_TOKEN_SECRET') ?: bin2hex(random_bytes(32));
+
+(new Server(static fn (): Services => Services::fromEnvironment(), new PreviewTokens($secret)))->serve(STDIN, STDOUT);
