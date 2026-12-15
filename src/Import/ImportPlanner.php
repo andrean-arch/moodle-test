@@ -87,9 +87,7 @@ final class ImportPlanner
         $roles = $index->conflictingRoles($key);
         if ($roles !== []) {
             return $this->outcome($record, Action::Conflict, Reason::RoleConflictInFile, sprintf(
-                '%s appears in %s with different roles (%s); fix the file so each person has one role per course',
-                $enrolment->email,
-                $enrolment->courseCode,
+                'this person has different roles for this course in the file (%s); keep one role per person and course',
                 implode(', ', $roles),
             ), $enrolment);
         }
