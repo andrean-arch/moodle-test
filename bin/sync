@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use EnrolmentSync\Cli\Application;
+
+$autoload = dirname(__DIR__) . '/vendor/autoload.php';
+if (!is_file($autoload)) {
+    fwrite(STDERR, "Error: dependencies are not installed; run \"composer install\" first.\n");
+    exit(1);
+}
+require $autoload;
+
+exit((new Application(STDOUT, STDERR))->run(array_slice($argv, 1)));
