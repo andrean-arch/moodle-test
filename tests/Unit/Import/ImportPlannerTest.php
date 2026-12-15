@@ -159,6 +159,19 @@ final class ImportPlannerTest extends TestCase
         $this->plan($this->tempFile("email,first_name\nx@example.com,X\n"));
     }
 
+    public function testAFileWithAHeaderButNoRowsIsRefusedRatherThanDeletingEverything(): void
+    {
+        $this->stored->add($this->enrolment('kept@example.com'));
+        $header = implode(',', RowValidator::COLUMNS);
+
+        try {
+            $this->plan($this->tempFile($header . "\r\n\r\n"));
+            self::fail('A header-only file must not be planned.');
+        } catch (CsvException $e) {
+            self::assertStringContainsString('no data rows', $e->getMessage());
+        }
+    }
+
     /** @param list<array<string, string>> $rows */
     private function planRows(array $rows, int $chunkSize = 1000): CollectingListener
     {

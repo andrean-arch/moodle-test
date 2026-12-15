@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EnrolmentSync\Import;
 
+use EnrolmentSync\Csv\CsvException;
 use EnrolmentSync\Csv\CsvReader;
 use EnrolmentSync\Csv\CsvRecord;
 
@@ -23,7 +24,7 @@ final class ImportPlanner
     ) {
     }
 
-    /** @throws \EnrolmentSync\Csv\CsvException when the file itself is unusable */
+    /** @throws CsvException when the file itself is unusable */
     public function plan(string $path, EnrolmentReader $stored, PlanListener $listener): PlanSummary
     {
         $reader = CsvReader::open($path, RowValidator::COLUMNS);
@@ -59,16 +60,25 @@ final class ImportPlanner
         return $summary;
     }
 
+    /** @throws CsvException when the file has no data rows */
     private function indexFile(CsvReader $reader): FileIndex
     {
         $index = new FileIndex();
+        $records = 0;
         foreach ($reader as $record) {
+            $records++;
             $result = $this->validator->validate($record);
             if ($result->enrolment !== null) {
                 $index->addValid($result->enrolment);
             } elseif ($result->identityKey !== null) {
                 $index->addReference($result->identityKey);
             }
+        }
+
+        // Read literally, an empty file means "delete every enrolment". A truncated
+        // or failed export is far more likely, so it is refused instead.
+        if ($records === 0) {
+            throw new CsvException('File has a header but no data rows; refusing to treat it as "remove every enrolment".');
         }
 
         return $index;
