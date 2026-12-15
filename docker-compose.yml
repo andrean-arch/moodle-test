@@ -1,4 +1,6 @@
 # Starting point. Extend as needed; the application code is yours to write.
+name: enrolment-sync
+
 services:
   db:
     image: postgres:16
