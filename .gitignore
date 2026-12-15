@@ -1,1 +1,7 @@
 .DS_Store
+/vendor/
+/var/
+/.phpunit.cache/
+/.env
+/web/node_modules/
+/web/dist/
